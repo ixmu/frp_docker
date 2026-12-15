@@ -55,7 +55,6 @@ jobs:
           tags: |
             type=raw,value=${{ steps.frp-release.outputs.tag }}
             type=raw,value=latest
-            type=sha
 
       - name: Build and push
         uses: docker/build-push-action@v6
