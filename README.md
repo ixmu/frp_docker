@@ -61,7 +61,7 @@ docker run -d \
   docker.io/xlousp/frp:latest
 ```
 
-You can also choose the mode as the first argument, for example `docker run ... docker.io/xlousp/frp:latest frps`. Set `FRP_CONFIG` to use a configuration file at another path. Additional arguments after the mode are passed to the selected FRP program.
+You can also choose the mode as the first argument, for example `docker run ... docker.io/xlousp/frp:latest frps`. Set `FRP_CONFIG` to use a configuration file at another path. Additional arguments after the mode are passed to the selected FRP program. The entrypoint supervises the process and restarts it after it exits; the default delay is 10 seconds and can be changed with `FRP_RESTART_DELAY` (a non-negative integer). When Docker sends a stop signal, the script forwards it to FRP and exits without restarting.
 
 ## Build and publish
 

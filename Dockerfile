@@ -23,7 +23,8 @@ RUN chmod 0755 /usr/local/bin/docker-entrypoint.sh \
     && mkdir -p /etc/frp
 
 ENV FRP_MODE=frpc \
-    FRP_CONFIG=
+    FRP_CONFIG= \
+    FRP_RESTART_DELAY=10
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD []
