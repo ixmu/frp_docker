@@ -65,9 +65,9 @@ You can also choose the mode as the first argument, for example `docker run ... 
 
 ## Build and publish
 
-The GitHub Actions workflow checks the latest stable release from the official `fatedier/frp` GitHub repository and builds/pushes a multi-platform image on every push to `main`, once daily, or when manually started. It publishes both the matching upstream version tag (for example, `v0.72.1`) and `latest`. Add these repository secrets:
+The GitHub Actions workflow checks the latest stable release from the official `fatedier/frp` GitHub repository and builds/pushes a multi-platform image on every push to `main`, once daily, or when manually started. It publishes both the matching upstream version tag (for example, `v0.72.1`) and `latest`. If that version tag already exists on Docker Hub, the image build is skipped. When manually starting the workflow, select **Force build** to rebuild and overwrite the version and `latest` tags. Add these repository secrets:
 
 - `DOCKERHUB_USERNAME`: Docker Hub account name
 - `DOCKERHUB_TOKEN`: Docker Hub access token with permission to push images and update the `xlousp/frp` repository overview (read/write/delete scope)
 
-After publishing, the workflow also syncs this README to the Docker Hub repository overview. The workflow passes the discovered upstream version to the Docker build as `FRP_VERSION`, so the image version tag follows the FRP release. To build locally, pass `--build-arg FRP_VERSION=<version-without-v>`.
+After each run, the workflow also syncs this README to the Docker Hub repository overview. A separate scheduled workflow removes old GitHub Actions run records, retaining the latest 15 runs for each workflow. The publish workflow passes the discovered upstream version to the Docker build as `FRP_VERSION`, so the image version tag follows the FRP release. To build locally, pass `--build-arg FRP_VERSION=<version-without-v>`.

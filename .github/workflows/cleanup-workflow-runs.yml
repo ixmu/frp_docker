@@ -1,0 +1,46 @@
+name: Clean up workflow runs
+
+on:
+  schedule:
+    - cron: '43 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old workflow runs (keep latest 15 per workflow)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const keep = 15;
+            const workflows = await github.paginate(github.rest.actions.listRepoWorkflows, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100,
+            });
+
+            for (const workflow of workflows) {
+              const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                workflow_id: workflow.id,
+                per_page: 100,
+              });
+              const staleRuns = runs
+                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+                .slice(keep);
+
+              for (const run of staleRuns) {
+                await github.rest.actions.deleteWorkflowRun({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  run_id: run.id,
+                });
+                core.info(`Deleted run ${run.id} from ${workflow.name}`);
+              }
+              core.info(`${workflow.name}: retained ${Math.min(runs.length, keep)}, deleted ${staleRuns.length}`);
+            }
