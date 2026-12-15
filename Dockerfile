@@ -1,9 +1,10 @@
 FROM alpine:3.23
 
-ARG FRP_VERSION=0.72.1
+ARG FRP_VERSION
 ARG TARGETARCH
 
-RUN apk add --no-cache ca-certificates curl tar \
+RUN test -n "$FRP_VERSION" \
+    && apk add --no-cache ca-certificates curl tar \
     && case "$TARGETARCH" in \
          amd64|arm64) ;; \
          *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
