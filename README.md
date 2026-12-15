@@ -68,6 +68,6 @@ You can also choose the mode as the first argument, for example `docker run ... 
 The GitHub Actions workflow checks the latest stable release from the official `fatedier/frp` GitHub repository and builds/pushes a multi-platform image on every push to `main`, once daily, or when manually started. It publishes both the matching upstream version tag (for example, `v0.72.1`) and `latest`. Add these repository secrets:
 
 - `DOCKERHUB_USERNAME`: Docker Hub account name
-- `DOCKERHUB_TOKEN`: Docker Hub access token with permission to push to `xlousp/frp`
+- `DOCKERHUB_TOKEN`: Docker Hub access token with permission to push images and update the `xlousp/frp` repository overview (read/write/delete scope)
 
-The workflow passes the discovered upstream version to the Docker build as `FRP_VERSION`, so the image version tag follows the FRP release. To build locally, pass `--build-arg FRP_VERSION=<version-without-v>`.
+After publishing, the workflow also syncs this README to the Docker Hub repository overview. The workflow passes the discovered upstream version to the Docker build as `FRP_VERSION`, so the image version tag follows the FRP release. To build locally, pass `--build-arg FRP_VERSION=<version-without-v>`.
