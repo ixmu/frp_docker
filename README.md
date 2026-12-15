@@ -1,50 +1,45 @@
-### 1. 准备配置文件
+# frp Docker image
 
-在宿主机上创建配置目录，并编写 `frps.toml` 配置文件。
+A single image containing both [frpc](https://github.com/fatedier/frp) and `frps`. Choose the process with `FRP_MODE` (or the first container argument), and mount its TOML configuration at `/etc/frp/frpc.toml` or `/etc/frp/frps.toml`.
 
-```
-mkdir -p /etc/frp
-cat <<EOF> /etc/frp/frps.toml
+The image is published as `docker.io/xlousp/frp`. The default mode is `frpc`. Supported platforms are `linux/amd64` and `linux/arm64`.
+
+## Server (`frps`)
+
+Create `/etc/frp/frps.toml` on the host, for example:
+
+```toml
 bindPort = 7000
 auth.method = "token"
-auth.token = "your_secure_token"
+auth.token = "replace-with-a-secure-token"
 
-# web 面板（可选）
 webServer.port = 7500
 webServer.user = "admin"
-webServer.password = "admin"
-EOF
+webServer.password = "replace-this-password"
 ```
 
-### 2. 启动 frps 容器
+Run with Docker:
 
-运行以下 Podman 命令启动服务端。如果你在配置文件中开启了 Web 面板或特定的端口，请确保通过 `-p` 参数将其映射到宿主机。
-
-容器通过 `docker-entrypoint.sh` 等待 10 秒后启动 frps，并每分钟检查一次进程；如果 frps 退出，启动脚本会自动重新拉起。
-
-```
-podman run -d \
+```sh
+docker run -d \
   --name frps \
-  --restart on-failure \
+  --restart unless-stopped \
   -p 7000:7000 \
   -p 7500:7500 \
   -v /etc/frp/frps.toml:/etc/frp/frps.toml:ro \
-  docker.io/xlousp/frps:latest
+  -e FRP_MODE=frps \
+  docker.io/xlousp/frp:latest
 ```
 
-## 客户端部署 (frpc)
+## Client (`frpc`)
 
-### 1. 准备配置文件
+Create `/etc/frp/frpc.toml` on the host, for example:
 
-在需要内网穿透的机器上准备 `frpc.toml` 文件。
-
-```
-mkdir -p /etc/frp
-cat <<EOF> /etc/frp/frpc.toml
-serverAddr = "x.x.x.x"
+```toml
+serverAddr = "your-server.example.com"
 serverPort = 7000
 auth.method = "token"
-auth.token = "your_secure_token"
+auth.token = "replace-with-a-secure-token"
 
 [[proxies]]
 name = "ssh"
@@ -52,20 +47,27 @@ type = "tcp"
 localIP = "127.0.0.1"
 localPort = 22
 remotePort = 6000
-EOF
 ```
 
-### 2. 启动 frpc 容器
+Run with Docker, using host networking when the client should reach services on the host:
 
-客户端通常推荐使用 `--network host` 模式，这样可以更方便地代理宿主机上运行的其他服务（如 `127.0.0.1` 的端口），避免容器网络隔离带来的端口转发问题。
-
-容器通过 `docker-entrypoint.sh` 等待 10 秒后启动 frpc，并每分钟检查一次进程；如果 frpc 退出，启动脚本会自动重新拉起。
-
-```
-podman run -d \
+```sh
+docker run -d \
   --name frpc \
+  --restart unless-stopped \
   --network host \
-  --restart on-failure \
   -v /etc/frp/frpc.toml:/etc/frp/frpc.toml:ro \
-  docker.io/xlousp/frpc:latest
+  -e FRP_MODE=frpc \
+  docker.io/xlousp/frp:latest
 ```
+
+You can also choose the mode as the first argument, for example `docker run ... docker.io/xlousp/frp:latest frps`. Set `FRP_CONFIG` to use a configuration file at another path. Additional arguments after the mode are passed to the selected FRP program.
+
+## Build and publish
+
+The GitHub Actions workflow builds and pushes multi-platform images on pushes to `main`, version tags, and manual runs. Add these repository secrets:
+
+- `DOCKERHUB_USERNAME`: Docker Hub account name
+- `DOCKERHUB_TOKEN`: Docker Hub access token with permission to push to `xlousp/frp`
+
+FRP version is pinned in the `Dockerfile` (`FRP_VERSION`, currently `0.72.1`).
